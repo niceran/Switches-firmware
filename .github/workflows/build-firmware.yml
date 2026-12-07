@@ -14,13 +14,14 @@ on:
         type: string
         default: "main"
       startup_config:
-        description: "Startup config embedded into the image"
+        description: "Startup config embedded into the image (ip/gw/netmask/passwd)"
         required: true
         type: string
         default: |
-          ip 192.168.10.247
-          gw 192.168.10.1
+          ip 192.168.100.254
+          gw 192.168.100.1
           netmask 255.255.255.0
+          passwd admin
 
 permissions:
   contents: read

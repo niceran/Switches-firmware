@@ -299,11 +299,11 @@ When you power up the switch, the device will perform some examples and provide 
 
 ## (8) The web-interface
 
-The web-interface can be reached under the [default 192.168.10.247](http://192.168.10.247) unless you
+The web-interface can be reached under the [default DHCP] unless you
 specified an IP address in the config.txt before compilation.
 
 > [!TIP]
-> The default password is `1234`.
+> The default password is `admin`.
 
 ## (9) The command line
 

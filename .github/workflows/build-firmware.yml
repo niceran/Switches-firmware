@@ -1,0 +1,107 @@
+name: Build RTLPlayground firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      machine:
+        description: "MACHINE target, e.g. RUIYING_RY_4GT_2SX"
+        required: true
+        type: string
+        default: "RUIYING_RY_4GT_2SX"
+      source_ref:
+        description: "Upstream git ref (branch/tag/commit)"
+        required: true
+        type: string
+        default: "main"
+      startup_config:
+        description: "Startup config embedded into the image"
+        required: true
+        type: string
+        default: |
+          ip 192.168.10.247
+          gw 192.168.10.1
+          netmask 255.255.255.0
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+
+    steps:
+      - name: Checkout upstream source
+        uses: actions/checkout@v6
+        with:
+          repository: RTLPlayground/firmware
+          ref: ${{ inputs.source_ref }}
+          path: src
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git make gcc g++ pkg-config bison flex libboost-dev patch \
+            bzip2 curl ca-certificates xxd jq python-is-python3 \
+            libjson-c-dev zlib1g-dev
+
+      - name: Cache patched SDCC toolchain
+        uses: actions/cache@v4
+        with:
+          path: src/toolchain
+          key: sdcc-${{ runner.os }}-${{ hashFiles('src/sdcc/*') }}
+
+      - name: Write startup config
+        env:
+          STARTUP_CONFIG: ${{ inputs.startup_config }}
+        run: |
+          printf '%s\n' "$STARTUP_CONFIG" > src/custom-config.txt
+          echo "--- startup config ---"
+          cat src/custom-config.txt
+
+      - name: Validate machine target
+        env:
+          MACHINE: ${{ inputs.machine }}
+        working-directory: src
+        run: |
+          set -euo pipefail
+          if ! jq -e --arg m "$MACHINE" 'any(.[]; .machine == $m)' machine/machines.json >/dev/null; then
+            echo "ERROR: unknown MACHINE: $MACHINE"
+            echo "Available machines:"
+            jq -r '.[].machine' machine/machines.json
+            exit 1
+          fi
+
+      - name: Build firmware
+        env:
+          MACHINE: ${{ inputs.machine }}
+        working-directory: src
+        run: make CI=1 MACHINE="$MACHINE" CONFIG=custom-config.txt
+
+      - name: Locate and checksum firmware
+        id: firmware
+        working-directory: src
+        run: |
+          set -euo pipefail
+          BIN=$(find output -type f -name '*.bin' -print -quit)
+          if [ -z "$BIN" ]; then
+            echo "ERROR: no .bin produced"
+            find output -maxdepth 3 -type f
+            exit 1
+          fi
+          echo "path=src/$BIN" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$BIN")" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c %s "$BIN")" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$BIN" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "Firmware: $BIN"
+          stat -c '%n %s bytes' "$BIN"
+          sha256sum "$BIN"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtlplayground-${{ inputs.machine }}
+          path: ${{ steps.firmware.outputs.path }}
+          if-no-files-found: error

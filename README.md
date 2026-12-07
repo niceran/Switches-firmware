@@ -24,7 +24,7 @@ only the following features are provided:
 - Configuration saved to flash via the web-interface
 - Firmware updates via the web
 - Installation as a firmware upgrade from the original web-interface
-
+[![Build RTLPlayground firmware](https://github.com/niceran/Switches-firmware/actions/workflows/build-firmware.yml/badge.svg)](https://github.com/niceran/Switches-firmware/actions/workflows/build-firmware.yml)
 <img width="1673" height="977" alt="GUI" src="doc/images/gui.png" />
 
 While the firmware provides already considerable improvements over the original managed firmware,

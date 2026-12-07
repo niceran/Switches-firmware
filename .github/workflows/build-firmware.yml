@@ -19,6 +19,14 @@ on:
         type: string
         default: |
           ip dhcp 
+          stp on
+          lldp on
+          ntp server ntp1.aliyun.com
+          ntp interval 60
+          ntp timezone +08:00
+          ntp dst off
+          ntp on
+ 
 
 
 permissions:
